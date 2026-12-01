@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Regras de segurança do Solidariedade Conectada (RNF02 / OWASP A01, A04, A05).
+// Princípio do menor privilégio: tudo que não está liberado abaixo é negado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function donoDoPedido(idPedido) {
+      return logado() &&
+        get(/databases/$(database)/documents/pedidos/$(idPedido)).data.id_instituicao == request.auth.uid;
+    }
+
+    function textoValido(valor, maximo) {
+      return valor is string && valor.size() > 0 && valor.size() <= maximo;
+    }
+
+    // ---------- Instituições ----------
+    match /instituicoes/{uid} {
+      allow read: if true; // nome, endereço e horário de entrega são exibidos ao doador
+      allow create, update: if logado() && request.auth.uid == uid
+        && textoValido(request.resource.data.nome, 80)
+        && !('senha' in request.resource.data); // senha nunca fica no Firestore
+      allow delete: if false;
+    }
+
+    // ---------- Pedidos ----------
+    match /pedidos/{idPedido} {
+      allow read: if resource.data.status == 'aberto'
+        || (logado() && resource.data.id_instituicao == request.auth.uid);
+
+      allow create: if logado()
+        && request.resource.data.id_instituicao == request.auth.uid
+        && request.resource.data.status == 'aberto'
+        && textoValido(request.resource.data.titulo, 80);
+
+      // A instituição dona pode editar; qualquer um pode apenas marcar como "atendido".
+      // TODO: mover a mudança para "atendido" para uma Cloud Function na próxima versão.
+      allow update: if (logado() && resource.data.id_instituicao == request.auth.uid
+                        && request.resource.data.id_instituicao == resource.data.id_instituicao)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && resource.data.status == 'aberto'
+            && request.resource.data.status == 'atendido');
+
+      allow delete: if false; // histórico preservado, encerramento só por status
+
+      // ---------- Itens do pedido ----------
+      match /itens/{idItem} {
+        allow read: if true;
+
+        // getAfter: o pedido é criado no mesmo lote que os itens.
+        allow create: if logado()
+          && getAfter(/databases/$(database)/documents/pedidos/$(idPedido)).data.id_instituicao == request.auth.uid
+          && request.resource.data.quantidade_necessaria is int
+          && request.resource.data.quantidade_necessaria > 0
+          && request.resource.data.quantidade_restante == request.resource.data.quantidade_necessaria;
+
+        // Doador só pode REDUZIR o saldo, sem ficar negativo (OWASP A04).
+        allow update: if donoDoPedido(idPedido)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantidade_restante'])
+              && request.resource.data.quantidade_restante is int
+              && request.resource.data.quantidade_restante >= 0
+              && request.resource.data.quantidade_restante < resource.data.quantidade_restante);
+
+        allow delete: if false;
+      }
+    }
+
+    // ---------- Doações ----------
+    match /doacoes/{idDoacao} {
+      // Telefone do doador: visível apenas para a instituição dona do pedido.
+      allow read: if donoDoPedido(resource.data.id_pedido);
+
+      allow create: if request.resource.data.status == 'prometida'
+        && request.resource.data.quantidade is int
+        && request.resource.data.quantidade > 0
+        && textoValido(request.resource.data.nome_doador, 80)
+        && request.resource.data.telefone_doador.matches('^[0-9]{10,11}$');
+
+      allow update: if donoDoPedido(resource.data.id_pedido)
+        && resource.data.status == 'prometida'
+        && request.resource.data.status in ['recebida', 'cancelada']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1084233310247",
+    "project_id": "solidariedade-conectada-ks",
+    "storage_bucket": "solidariedade-conectada-ks.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1084233310247:android:e94d0c3eb1e3cf3597ee02",
+        "android_client_info": {
+          "package_name": "br.com.solidariedadeconectada.solidariedade_conectada"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA3vABfiRBgTjU84PMXCWbTdmRhqSpXXro"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
