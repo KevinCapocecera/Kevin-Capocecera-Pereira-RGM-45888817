@@ -46,6 +46,15 @@ class PedidoService {
   Stream<List<ItemPedido>> itensDoPedido(String idPedido) =>
       _pedidos.observarItens(idPedido);
 
+  /// Filtro por categoria (RF06): o pedido aparece se tiver ao menos um item
+  /// da categoria escolhida ainda em falta. Sem categoria, mostra todos.
+  static bool atendeFiltro(
+    List<ItemPedido> itens,
+    CategoriaItem? categoria,
+  ) =>
+      categoria == null ||
+      itens.any((i) => i.categoria == categoria && !i.completo);
+
   Future<String> publicar({
     required String titulo,
     String? descricao,
