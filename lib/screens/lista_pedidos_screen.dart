@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/tema.dart';
+import '../models/enums.dart';
 import '../models/instituicao.dart';
 import '../models/item_pedido.dart';
 import '../models/pedido.dart';
@@ -24,6 +25,9 @@ class _ListaPedidosScreenState extends State<ListaPedidosScreen> {
   static const _tamanhoPagina = 10;
   int _limite = _tamanhoPagina;
   late Stream<List<Pedido>> _pedidos;
+
+  /// Categoria escolhida no filtro (RF06). Nulo = todas.
+  CategoriaItem? _categoria;
 
   @override
   void initState() {
@@ -95,7 +99,21 @@ class _ListaPedidosScreenState extends State<ListaPedidosScreen> {
               Text('Pedidos abertos',
                   style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 12),
-              for (final p in pedidos) _CartaoPedido(pedido: p),
+              _FiltroCategoria(
+                selecionada: _categoria,
+                aoSelecionar: (c) => setState(() => _categoria = c),
+              ),
+              if (_categoria != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Mostrando pedidos com ${_categoria!.rotulo.toLowerCase()} '
+                    'em falta.',
+                    style: const TextStyle(color: Cores.textoSecundario),
+                  ),
+                ),
+              for (final p in pedidos)
+                _CartaoPedido(pedido: p, categoria: _categoria),
               if (pedidos.length >= _limite)
                 OutlinedButton(
                   onPressed: _carregarMais,
@@ -110,9 +128,10 @@ class _ListaPedidosScreenState extends State<ListaPedidosScreen> {
 }
 
 class _CartaoPedido extends StatelessWidget {
-  const _CartaoPedido({required this.pedido});
+  const _CartaoPedido({required this.pedido, this.categoria});
 
   final Pedido pedido;
+  final CategoriaItem? categoria;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +146,11 @@ class _CartaoPedido extends StatelessWidget {
           stream: pedidoService.itensDoPedido(pedido.id),
           builder: (context, itensSnap) {
             final itens = itensSnap.data ?? const <ItemPedido>[];
+            // RF06: esconde pedidos sem itens da categoria escolhida em falta.
+            if (itensSnap.hasData &&
+                !PedidoService.atendeFiltro(itens, categoria)) {
+              return const SizedBox.shrink();
+            }
             final faltam = itens.where((i) => !i.completo).length;
             final limite = pedido.dataLimite;
             final textoLimite = limite == null
@@ -169,6 +193,43 @@ class _CartaoPedido extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Filtro por categoria de item (RF06). Cada opção mostra texto e,
+/// quando marcada, um ícone de confirmação (não depende só da cor, RNF04).
+class _FiltroCategoria extends StatelessWidget {
+  const _FiltroCategoria({
+    required this.selecionada,
+    required this.aoSelecionar,
+  });
+
+  final CategoriaItem? selecionada;
+  final ValueChanged<CategoriaItem?> aoSelecionar;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget opcao(String rotulo, CategoriaItem? valor) => ChoiceChip(
+          label: Text(rotulo),
+          selected: selecionada == valor,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          onSelected: (_) => aoSelecionar(valor),
+        );
+
+    return Semantics(
+      container: true,
+      label: 'Filtrar pedidos por categoria',
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            opcao('Todas', null),
+            for (final c in CategoriaItem.values) opcao(c.rotulo, c),
+          ],
+        ),
+      ),
     );
   }
 }
