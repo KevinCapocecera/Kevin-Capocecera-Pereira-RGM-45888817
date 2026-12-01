@@ -36,13 +36,6 @@ class _ItemFormulario {
       );
 }
 
-String rotuloCategoria(CategoriaItem c) => switch (c) {
-      CategoriaItem.alimento => 'Alimento',
-      CategoriaItem.roupa => 'Roupa',
-      CategoriaItem.higiene => 'Higiene',
-      CategoriaItem.outros => 'Outros',
-    };
-
 class _PublicarPedidoScreenState extends State<PublicarPedidoScreen> {
   final _titulo = TextEditingController();
   final _descricao = TextEditingController();
@@ -259,7 +252,7 @@ class _CartaoItem extends StatelessWidget {
               decoration: const InputDecoration(labelText: 'Categoria *'),
               items: [
                 for (final c in CategoriaItem.values)
-                  DropdownMenuItem(value: c, child: Text(rotuloCategoria(c))),
+                  DropdownMenuItem(value: c, child: Text(c.rotulo)),
               ],
               onChanged: (c) {
                 if (c != null) aoMudarCategoria(c);
