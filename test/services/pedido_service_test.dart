@@ -187,4 +187,45 @@ void main() {
       verifyNever(() => pedidos.atualizarStatus(any(), any()));
     });
   });
+
+  group('filtro por categoria (RF06)', () {
+    ItemPedido item(CategoriaItem categoria, int restante) => ItemPedido(
+          id: 'i',
+          idPedido: 'p1',
+          nomeItem: 'Item',
+          categoria: categoria,
+          unidade: 'unidades',
+          quantidadeNecessaria: 10,
+          quantidadeRestante: restante,
+        );
+
+    test('sem categoria escolhida mostra todos os pedidos', () {
+      expect(PedidoService.atendeFiltro([item(CategoriaItem.roupa, 0)], null),
+          isTrue);
+    });
+
+    test('mostra pedido com item da categoria ainda em falta', () {
+      final itens = [
+        item(CategoriaItem.alimento, 0),
+        item(CategoriaItem.roupa, 3),
+      ];
+      expect(PedidoService.atendeFiltro(itens, CategoriaItem.roupa), isTrue);
+    });
+
+    test('esconde pedido cujo item da categoria já está completo', () {
+      final itens = [
+        item(CategoriaItem.roupa, 0),
+        item(CategoriaItem.alimento, 5),
+      ];
+      expect(PedidoService.atendeFiltro(itens, CategoriaItem.roupa), isFalse);
+    });
+
+    test('esconde pedido sem itens da categoria', () {
+      expect(
+        PedidoService.atendeFiltro(
+            [item(CategoriaItem.higiene, 4)], CategoriaItem.alimento),
+        isFalse,
+      );
+    });
+  });
 }
