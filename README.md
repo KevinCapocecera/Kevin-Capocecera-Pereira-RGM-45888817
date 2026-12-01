@@ -32,21 +32,30 @@ lib/
 | RF03 Lista de pedidos abertos com saldo | Tela 1 |
 | RF04 Registrar doação com baixa de saldo | Tela 2 e 3 + testes |
 | RF05 Confirmar recebimento / cancelar | Tela "Doações do pedido" (recebida, cancelar, encerrar pedido) + testes |
-| RF06 Filtro por categoria (desejável) | Após a validação |
+| RF06 Filtro por categoria (desejável) | Filtro na Tela 1 (Todas, Alimento, Roupa, Higiene, Outros) + testes |
 
 ## Como rodar
 
 Pré-requisitos: Flutter 3.x estável, Firebase CLI e FlutterFire CLI
 (`dart pub global activate flutterfire_cli`).
 
+O projeto já está ligado ao Firebase `solidariedade-conectada-ks` (`.firebaserc` e
+`lib/firebase_options.dart`). Para usar outro projeto Firebase, rode `flutterfire configure`.
+
 ```bash
-git clone https://github.com/SEU-USUARIO/solidariedade-conectada.git
-cd solidariedade-conectada
+git clone https://github.com/KevinCapocecera/Kevin-Capocecera-Pereira-RGM-45888817.git
+cd Kevin-Capocecera-Pereira-RGM-45888817
 flutter pub get
-flutterfire configure          # gera lib/firebase_options.dart
 firebase deploy --only firestore:rules,firestore:indexes
-flutter run
+flutter run -d chrome          # ou: flutter run (Android)
 ```
+
+Após publicar `firestore.indexes.json`, o Firestore leva alguns minutos para construir o
+índice; enquanto isso a lista de pedidos mostra erro de carregamento.
+
+No Windows, se `flutter`, `dart` ou `firebase` não forem reconhecidos logo após a instalação,
+abra um terminal novo (ou reinicie o editor). No PowerShell, use `firebase.cmd` caso a
+execução de scripts `.ps1` esteja bloqueada.
 
 Testes e análise:
 
@@ -83,6 +92,10 @@ Commits seguem [Conventional Commits](https://www.conventionalcommits.org/pt-br/
 | `style` | formatação | `style: aplica dart format` |
 
 Antes de cada commit: `dart format lib test`.
+
+Se o projeto estiver dentro do OneDrive, desative a limpeza automática do Git neste
+repositório (`git config gc.auto 0`): o OneDrive trava arquivos de `.git/objects` e o
+`git gc` fica pedindo confirmação para apagá-los.
 
 ## Segurança e privacidade
 
